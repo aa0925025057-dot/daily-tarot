@@ -1,0 +1,1564 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>星辰秘境 · 每日抽塔羅 Daily Tarot</title>
+  <!-- 載入 Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- 載入 Google Fonts: 思源宋體 (Noto Serif TC) 與 Cinzel 襯線體營造神祕古典質感 -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Noto+Sans+TC:wght@300;400;500;700&family=Noto+Serif+TC:wght@400;600;700&display=swap" rel="stylesheet">
+  
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            midnight: '#080714',
+            cosmic: '#13102b',
+            nebula: '#1e1942',
+            gold: {
+              light: '#f3e5ab',
+              DEFAULT: '#d4af37',
+              dark: '#997a15',
+            }
+          },
+          fontFamily: {
+            serif: ['"Noto Serif TC"', 'Cinzel', 'serif'],
+            sans: ['"Noto Sans TC"', 'sans-serif'],
+            cinzel: ['Cinzel', 'serif'],
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    /* 全局與星空背景樣式 */
+    body {
+      background: radial-gradient(ellipse at top, #1b1640 0%, #0b091c 55%, #05040d 100%);
+      color: #f3f0e6;
+      min-height: 100vh;
+      overflow-x: hidden;
+      font-family: 'Noto Sans TC', sans-serif;
+    }
+
+    /* 星空背景畫布 */
+    #starfield {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* 燙金漸層文字與邊框效果 */
+    .gold-text {
+      background: linear-gradient(135deg, #fceabb 0%, #d4af37 50%, #f8b500 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .gold-border {
+      border: 1px solid rgba(212, 175, 55, 0.45);
+      box-shadow: 0 0 20px rgba(212, 175, 55, 0.12), inset 0 0 12px rgba(212, 175, 55, 0.08);
+    }
+
+    .gold-btn {
+      background: linear-gradient(135deg, #d4af37 0%, #b58e22 50%, #d4af37 100%);
+      background-size: 200% auto;
+      color: #0b091c;
+      transition: all 0.4s ease;
+      box-shadow: 0 4px 20px rgba(212, 175, 55, 0.35);
+    }
+    .gold-btn:hover {
+      background-position: right center;
+      box-shadow: 0 6px 28px rgba(212, 175, 55, 0.6);
+      transform: translateY(-2px);
+    }
+
+    /* 3D 翻牌透視容器 */
+    .perspective-1000 {
+      perspective: 1200px;
+    }
+
+    .tarot-card-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transition: transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+      transform-style: preserve-3d;
+    }
+
+    .tarot-card-inner.is-flipped {
+      transform: rotateY(180deg);
+    }
+
+    .tarot-face {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      -webkit-backface-visibility: hidden;
+      backface-visibility: hidden;
+      border-radius: 1rem;
+      overflow: hidden;
+    }
+
+    .tarot-back {
+      background: linear-gradient(145deg, #171338 0%, #0c0a20 100%);
+      border: 2px solid #d4af37;
+    }
+
+    .tarot-front {
+      transform: rotateY(180deg);
+      background: linear-gradient(160deg, #1d1844 0%, #0f0c29 100%);
+      border: 2px solid #e6c665;
+    }
+
+    /* 牌背神祕幾何紋理 */
+    .card-back-pattern {
+      background-image: 
+        radial-gradient(circle at 50% 50%, rgba(212, 175, 55, 0.18) 0%, transparent 65%),
+        repeating-linear-gradient(45deg, rgba(212, 175, 55, 0.05) 0px, rgba(212, 175, 55, 0.05) 1px, transparent 1px, transparent 12px),
+        repeating-linear-gradient(-45deg, rgba(212, 175, 55, 0.05) 0px, rgba(212, 175, 55, 0.05) 1px, transparent 1px, transparent 12px);
+    }
+
+    /* 展牌懸浮互動 */
+    .spread-card {
+      transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.35s ease;
+      cursor: pointer;
+    }
+    .spread-card:hover {
+      transform: translateY(-18px) scale(1.06);
+      box-shadow: 0 12px 28px rgba(212, 175, 55, 0.45);
+      z-index: 30 !important;
+    }
+
+    /* 洗牌動畫 */
+    @keyframes shufflePulse {
+      0%, 100% { transform: translateX(0) rotate(0deg); }
+      25% { transform: translateX(-28px) rotate(-6deg); }
+      50% { transform: translateX(28px) rotate(6deg); }
+      75% { transform: translateX(-14px) rotate(-3deg); }
+    }
+    .shuffling {
+      animation: shufflePulse 0.65s ease-in-out infinite;
+    }
+
+    /* 翻牌後神聖光暈脈動 */
+    @keyframes divineGlow {
+      0%, 100% { box-shadow: 0 0 25px rgba(212, 175, 55, 0.35), 0 0 60px rgba(138, 100, 235, 0.25); }
+      50% { box-shadow: 0 0 42px rgba(243, 229, 171, 0.65), 0 0 85px rgba(167, 139, 250, 0.4); }
+    }
+    .revealed-glow {
+      animation: divineGlow 3.5s ease-in-out infinite;
+    }
+
+    /* 自訂捲軸 */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0a0818;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(212, 175, 55, 0.4);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(212, 175, 55, 0.75);
+    }
+
+    /* 隱藏橫向捲軸但保留功能 */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="relative antialiased selection:bg-gold selection:text-midnight">
+
+  <!-- 動態星辰背景畫布 -->
+  <canvas id="starfield"></canvas>
+
+  <!-- 頂部導覽列 -->
+  <header class="relative z-20 border-b border-gold/20 bg-midnight/70 backdrop-blur-md sticky top-0">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+      <!-- Logo 標題 -->
+      <button onclick="resetToHome()" class="flex items-center gap-2.5 text-left group focus:outline-none">
+        <div class="w-9 h-9 rounded-full border border-gold/60 flex items-center justify-center bg-cosmic group-hover:scale-105 transition-transform">
+          <svg class="w-5 h-5 text-gold" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+            <path d="M12 2L14.8 9.2L22 12L14.8 14.8L12 22L9.2 14.8L2 12L9.2 9.2L12 2Z" />
+            <circle cx="12" cy="12" r="2.5" fill="currentColor" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="font-serif text-lg sm:text-xl font-bold tracking-wider gold-text">星辰秘境 · 每日塔羅</h1>
+          <p class="text-[10px] tracking-[0.2em] text-gold-light/60 uppercase font-cinzel hidden sm:block">Arcana Daily Guidance</p>
+        </div>
+      </button>
+
+      <!-- 右側控制區：每日鎖定模式切換 + 歷史紀錄按鈕 -->
+      <div class="flex items-center gap-2 sm:gap-4">
+        <!-- 每日一抽鎖定開關 -->
+        <label class="flex items-center gap-2 cursor-pointer bg-cosmic/80 px-3 py-1.5 rounded-full border border-gold/30 hover:border-gold/60 transition-colors" title="開啟後，每日僅限抽取一張專屬指引卡">
+          <input type="checkbox" id="dailyLockToggle" class="sr-only peer" onchange="toggleDailyLockMode()">
+          <div class="w-8 h-4 bg-slate-700 rounded-full peer peer-checked:bg-gold/80 relative transition-colors after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:rounded-full after:h-3 after:w-3 after:transition-all peer-checked:after:translate-x-4"></div>
+          <span class="text-xs sm:text-sm text-gold-light/90 select-none">每日一抽模式</span>
+        </label>
+
+        <!-- 歷史紀錄抽屜按鈕 -->
+        <button onclick="openHistoryDrawer()" class="relative flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-nebula/90 hover:bg-nebula border border-gold/40 text-gold-light text-xs sm:text-sm transition-all">
+          <svg class="w-4 h-4 text-gold" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+          </svg>
+          <span>占卜手札</span>
+          <span id="historyBadge" class="hidden ml-0.5 px-1.5 py-0.2 text-[10px] font-bold bg-gold text-midnight rounded-full">0</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 主要內容區 -->
+  <main class="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 py-8 sm:py-12">
+
+    <!-- 階段 1：首頁儀式引導區 -->
+    <section id="stageIntro" class="flex flex-col items-center text-center max-w-2xl mx-auto transition-all duration-500">
+      <!-- 日期與星象徽章 -->
+      <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-cosmic/80 border border-gold/30 text-gold-light/80 text-xs sm:text-sm mb-6">
+        <span id="todayDateDisplay">2026年12月8日</span>
+        <span class="text-gold">✦</span>
+        <span>大阿爾克那 22 秘儀</span>
+      </div>
+
+      <h2 class="font-serif text-3xl sm:text-5xl font-bold leading-tight mb-4 tracking-wide">
+        靜心聆聽星辰的低語<br>
+        <span class="gold-text">揭開今日的靈魂指引</span>
+      </h2>
+
+      <p class="text-slate-300/85 text-sm sm:text-base leading-relaxed mb-8 max-w-lg">
+        深呼吸三次，將思緒沉澱於當下。你可以在下方寫下心中困惑，或保持開放的心態，讓塔羅為你映照今日的能量軌跡。
+      </p>
+
+      <!-- 占卜問題輸入框 -->
+      <div class="w-full max-w-md mb-8">
+        <div class="relative rounded-2xl bg-cosmic/75 backdrop-blur-md p-1.5 gold-border">
+          <input 
+            type="text" 
+            id="questionInput" 
+            maxlength="60"
+            placeholder="輸入心中想問的問題（選填，例如：今日工作需要注意什麼？）" 
+            class="w-full bg-transparent px-4 py-3 text-sm sm:text-base text-gold-light placeholder-slate-400/70 focus:outline-none text-center"
+          >
+        </div>
+        <!-- 快速問題靈感標籤 -->
+        <div class="flex flex-wrap justify-center gap-2 mt-3">
+          <button type="button" onclick="setQuickQuestion('今日整體運勢與能量指引')" class="text-xs px-3 py-1 rounded-full bg-nebula/70 hover:bg-nebula border border-gold/25 text-gold-light/80 transition">✨ 今日整體指引</button>
+          <button type="button" onclick="setQuickQuestion('感情與人際關係的相處建議')" class="text-xs px-3 py-1 rounded-full bg-nebula/70 hover:bg-nebula border border-gold/25 text-gold-light/80 transition">💫 感情與人際</button>
+          <button type="button" onclick="setQuickQuestion('工作與學業上的突破契機')" class="text-xs px-3 py-1 rounded-full bg-nebula/70 hover:bg-nebula border border-gold/25 text-gold-light/80 transition">🌿 工作與學業</button>
+        </div>
+      </div>
+
+      <!-- 裝飾性牌背預覽與開始按鈕 -->
+      <div class="relative group mb-6">
+        <div class="absolute -inset-2 bg-gradient-to-r from-gold/30 via-purple-500/30 to-gold/30 rounded-2xl blur-lg opacity-60 group-hover:opacity-100 transition duration-500"></div>
+        <button onclick="startRitual()" id="startDrawBtn" class="relative gold-btn font-serif font-bold text-base sm:text-lg px-10 py-4 rounded-full tracking-widest flex items-center gap-3">
+          <span>✦</span>
+          <span>開始今日運勢抽牌</span>
+          <span>✦</span>
+        </button>
+      </div>
+
+      <!-- 若每日鎖定模式開啟且今日已抽過，顯示提示按鈕 -->
+      <div id="lockedNoticeBox" class="hidden mt-4 p-4 rounded-2xl bg-cosmic/90 border border-gold/40 max-w-md w-full">
+        <p class="text-sm text-gold-light mb-3">你已開啟「每日一抽儀式模式」，今日的命運之牌已經揭曉。</p>
+        <button onclick="viewTodayLockedResult()" class="w-full py-2.5 rounded-xl bg-nebula hover:bg-nebula/80 border border-gold/50 text-gold text-sm font-medium transition">
+          查看今日已抽取的牌卡解析 →
+        </button>
+      </div>
+    </section>
+
+    <!-- 階段 2：洗牌與展牌挑選區 -->
+    <section id="stageSpread" class="hidden flex-col items-center text-center">
+      <div class="mb-6">
+        <span id="spreadStatusBadge" class="inline-block px-3.5 py-1 rounded-full bg-gold/15 border border-gold/40 text-gold text-xs tracking-widest mb-2">
+          星象洗牌中...
+        </span>
+        <h3 id="spreadInstruction" class="font-serif text-2xl sm:text-3xl font-bold text-gold-light">
+          正在凝聚你的能量磁場...
+        </h3>
+        <p id="activeQuestionDisplay" class="text-xs sm:text-sm text-purple-200/80 mt-1.5 italic"></p>
+      </div>
+
+      <!-- 洗牌動畫堆疊容器 -->
+      <div id="shuffleDeckContainer" class="relative w-40 h-64 sm:w-44 sm:h-72 my-8 flex items-center justify-center">
+        <div class="absolute inset-0 rounded-2xl tarot-back card-back-pattern shadow-2xl transform -rotate-6 opacity-70"></div>
+        <div class="absolute inset-0 rounded-2xl tarot-back card-back-pattern shadow-2xl transform rotate-6 opacity-80"></div>
+        <div id="mainShuffleCard" class="relative w-full h-full rounded-2xl tarot-back card-back-pattern shadow-2xl flex flex-col items-center justify-center p-4 shuffling">
+          <div class="w-full h-full border border-gold/50 rounded-xl flex items-center justify-center">
+            <svg class="w-16 h-16 text-gold/80 animate-spin" style="animation-duration: 8s;" viewBox="0 0 100 100" fill="none" stroke="currentColor">
+              <circle cx="50" cy="50" r="38" stroke-width="1.5" stroke-dasharray="4 4"/>
+              <polygon points="50,12 83,69 17,69" stroke-width="1.5"/>
+              <polygon points="50,88 83,31 17,31" stroke-width="1.5"/>
+              <circle cx="50" cy="50" r="10" stroke-width="1.5"/>
+            </svg>
+          </div>
+        </div>
+      </div>
+
+      <!-- 展牌陣列容器（22張牌供挑選） -->
+      <div id="cardSpreadWrapper" class="hidden w-full mt-2">
+        <p class="text-xs text-gold-light/70 mb-4 sm:hidden">← 左右滑動牌陣，憑直覺點擊一張牌 →</p>
+        <div id="cardSpreadGrid" class="flex items-center justify-start md:justify-center overflow-x-auto no-scrollbar py-8 px-6 sm:px-10 gap-2 sm:gap-0">
+          <!-- 22 張牌背將由 JS 動態生成 -->
+        </div>
+      </div>
+    </section>
+
+    <!-- 階段 3：翻牌揭曉與深度解牌區 -->
+    <section id="stageResult" class="hidden">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+        
+        <!-- 左側：3D 翻轉塔羅牌展示區 -->
+        <div class="lg:col-span-5 flex flex-col items-center">
+          <div class="perspective-1000 w-64 h-[410px] sm:w-72 sm:h-[460px] mb-5">
+            <div id="resultCardInner" class="tarot-card-inner rounded-2xl shadow-2xl">
+              
+              <!-- 牌背 -->
+              <div class="tarot-face tarot-back card-back-pattern p-3 flex items-center justify-center">
+                <div class="w-full h-full border border-gold/60 rounded-xl flex items-center justify-center">
+                  <svg class="w-20 h-20 text-gold/75" viewBox="0 0 100 100" fill="none" stroke="currentColor">
+                    <circle cx="50" cy="50" r="40" stroke-width="1.5"/>
+                    <polygon points="50,10 85,70 15,70" stroke-width="1.5"/>
+                    <polygon points="50,90 85,30 15,30" stroke-width="1.5"/>
+                  </svg>
+                </div>
+              </div>
+
+              <!-- 牌面（正面） -->
+              <div id="resultCardFront" class="tarot-face tarot-front p-3 flex flex-col justify-between">
+                <!-- 內框裝飾 -->
+                <div id="cardArtworkWrapper" class="w-full h-full border border-gold/70 rounded-xl p-4 flex flex-col justify-between relative bg-gradient-to-b from-[#231d52]/90 via-[#151136]/95 to-[#0c0921] transition-transform duration-700">
+                  <!-- 頂部羅馬數字與元素 -->
+                  <div class="flex items-center justify-between text-gold border-b border-gold/30 pb-2">
+                    <span id="cardRomanNum" class="font-cinzel font-bold text-lg tracking-widest">0</span>
+                    <span id="cardElementTag" class="text-[11px] px-2 py-0.5 rounded bg-gold/15 border border-gold/30 text-gold-light">風元素 · 天王星</span>
+                  </div>
+
+                  <!-- 中央精緻 SVG 象徵圖騰 -->
+                  <div id="cardSvgContainer" class="my-auto flex items-center justify-center py-3">
+                    <!-- SVG 由 JS 動態注入 -->
+                  </div>
+
+                  <!-- 底部牌名（中英文） -->
+                  <div class="text-center border-t border-gold/30 pt-2.5">
+                    <h4 id="cardNameZh" class="font-serif text-2xl font-bold gold-text tracking-wider">愚者</h4>
+                    <p id="cardNameEn" class="font-cinzel text-xs tracking-[0.22em] text-gold-light/80 uppercase mt-0.5">THE FOOL</p>
+                  </div>
+                </div>
+              </div>
+
+            </div>
+          </div>
+
+          <!-- 正逆位標籤與操作按鈕 -->
+          <div class="flex flex-col items-center gap-3 w-full max-w-xs">
+            <div id="orientationBadge" class="px-5 py-1.5 rounded-full text-sm font-bold tracking-widest border">
+              正位 · UPRIGHT
+            </div>
+
+            <div class="flex items-center gap-2.5 w-full mt-2">
+              <button onclick="copyShareResult()" class="flex-1 py-2.5 px-4 rounded-xl bg-cosmic hover:bg-nebula border border-gold/40 text-gold-light text-xs sm:text-sm flex items-center justify-center gap-1.5 transition">
+                <svg class="w-4 h-4 text-gold" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3" />
+                </svg>
+                <span>複製分享結果</span>
+              </button>
+
+              <button id="redrawBtn" onclick="resetToHome()" class="py-2.5 px-4 rounded-xl bg-nebula/80 hover:bg-nebula border border-gold/30 text-slate-200 text-xs sm:text-sm transition">
+                重新抽牌
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 右側：深度塔羅解析與隨筆筆記 -->
+        <div class="lg:col-span-7 space-y-5">
+          <!-- 標題與關鍵字卡片 -->
+          <div class="rounded-2xl bg-cosmic/80 backdrop-blur-md p-6 gold-border">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <span class="text-xs text-gold/80 tracking-widest uppercase font-cinzel">Oracle Interpretation</span>
+              <span id="resultQuestionTag" class="text-xs px-3 py-1 rounded-full bg-purple-900/50 border border-purple-400/30 text-purple-200">
+                問題：今日整體指引
+              </span>
+            </div>
+
+            <h3 id="resultHeadline" class="font-serif text-2xl sm:text-3xl font-bold text-gold-light mb-3">
+              愚者（正位）— 踏上未知的純真冒險
+            </h3>
+
+            <!-- 關鍵字標籤列 -->
+            <div id="keywordsContainer" class="flex flex-wrap gap-2 mb-4">
+              <!-- 由 JS 動態生成 -->
+            </div>
+
+            <!-- 整體運勢核心解讀 -->
+            <div class="pt-3 border-t border-gold/20">
+              <h4 class="text-sm font-bold text-gold mb-1.5 flex items-center gap-1.5">
+                <span>✦</span> 整體能量與啟示
+              </h4>
+              <p id="generalReadingText" class="text-sm sm:text-base text-slate-200/90 leading-relaxed">
+                <!-- 解讀內容 -->
+              </p>
+            </div>
+          </div>
+
+          <!-- 愛情與人際 & 工作與學業 雙欄卡片 -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div class="rounded-2xl bg-cosmic/75 backdrop-blur-md p-5 border border-gold/25">
+              <h4 class="text-sm font-bold text-pink-300 mb-2 flex items-center gap-1.5">
+                <span>♥</span> 愛情與人際關係
+              </h4>
+              <p id="loveReadingText" class="text-xs sm:text-sm text-slate-300 leading-relaxed"></p>
+            </div>
+
+            <div class="rounded-2xl bg-cosmic/75 backdrop-blur-md p-5 border border-gold/25">
+              <h4 class="text-sm font-bold text-sky-300 mb-2 flex items-center gap-1.5">
+                <span>❖</span> 工作與學業發展
+              </h4>
+              <p id="careerReadingText" class="text-xs sm:text-sm text-slate-300 leading-relaxed"></p>
+            </div>
+          </div>
+
+          <!-- 今日行動指引高亮框 -->
+          <div class="rounded-2xl bg-gradient-to-r from-gold/20 via-nebula/90 to-cosmic/90 p-5 border border-gold/50">
+            <h4 class="text-sm font-bold text-gold-light mb-1.5 flex items-center gap-2">
+              <span class="text-gold text-base">☀</span> 今日行動指引（Daily Action）
+            </h4>
+            <p id="actionAdviceText" class="text-sm text-gold-light/95 font-medium leading-relaxed"></p>
+          </div>
+
+          <!-- 靈感隨筆筆記區（自動儲存至該筆歷史紀錄） -->
+          <div class="rounded-2xl bg-cosmic/70 backdrop-blur-md p-5 border border-gold/25">
+            <div class="flex items-center justify-between mb-2">
+              <label for="journalNoteInput" class="text-sm font-bold text-gold-light flex items-center gap-1.5">
+                <span>✎</span> 占卜隨筆與心情紀錄
+              </label>
+              <span id="noteSavedStatus" class="text-xs text-emerald-400 opacity-0 transition-opacity">已自動儲存至手札 ✓</span>
+            </div>
+            <textarea 
+              id="journalNoteInput" 
+              rows="2" 
+              placeholder="寫下抽到這張牌時的直覺感受，或今日發生的對應事件..."
+              class="w-full rounded-xl bg-midnight/70 border border-gold/25 px-3.5 py-2.5 text-sm text-slate-200 placeholder-slate-500 focus:outline-none focus:border-gold/60 transition"
+              oninput="saveCurrentJournalNote()"
+            ></textarea>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+  </main>
+
+  <!-- 歷史紀錄抽屜 (Drawer) -->
+  <div id="historyDrawerBackdrop" onclick="closeHistoryDrawer()" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-40 hidden transition-opacity"></div>
+  <aside id="historyDrawer" class="fixed top-0 right-0 h-full w-full max-w-md bg-[#0d0b22] border-l border-gold/30 z-50 transform translate-x-full transition-transform duration-300 flex flex-col shadow-2xl">
+    <!-- 抽屜標頭 -->
+    <div class="p-5 border-b border-gold/25 flex items-center justify-between bg-cosmic/90">
+      <div>
+        <h3 class="font-serif text-xl font-bold gold-text">星辰占卜手札</h3>
+        <p class="text-xs text-slate-400 mt-0.5">記錄你與塔羅牌的每一次靈魂對話</p>
+      </div>
+      <button onclick="closeHistoryDrawer()" class="p-2 rounded-full hover:bg-white/10 text-slate-300 transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+      </button>
+    </div>
+
+    <!-- 歷史列表容器 -->
+    <div id="historyListContainer" class="flex-1 overflow-y-auto p-5 space-y-4">
+      <!-- 由 JS 動態渲染歷史卡片 -->
+    </div>
+
+    <!-- 抽屜底部操作 -->
+    <div class="p-4 border-t border-gold/20 bg-cosmic/60 flex items-center justify-between">
+      <span id="historyCountText" class="text-xs text-slate-400">共 0 筆紀錄</span>
+      <button onclick="requestClearHistory()" id="clearHistoryBtn" class="text-xs text-rose-400 hover:text-rose-300 px-3 py-1.5 rounded-lg hover:bg-rose-950/40 transition">
+        清空所有紀錄
+      </button>
+    </div>
+  </aside>
+
+  <!-- 自訂確認對話框（取代 confirm） -->
+  <div id="confirmModal" class="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-cosmic border border-gold/50 rounded-2xl max-w-sm w-full p-6 text-center shadow-2xl">
+      <h4 class="font-serif text-lg font-bold text-gold-light mb-2">確定要清空占卜手札嗎？</h4>
+      <p class="text-xs sm:text-sm text-slate-300 mb-6">清空後將無法復原過去的抽牌紀錄與隨筆筆記。</p>
+      <div class="flex gap-3">
+        <button onclick="closeConfirmModal()" class="flex-1 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm transition">取消</button>
+        <button onclick="confirmClearHistory()" class="flex-1 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-sm font-medium transition">確定清空</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 輕量提示 Toast（取代 alert） -->
+  <div id="toastNotification" class="fixed bottom-6 left-1/2 transform -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 translate-y-3">
+    <div class="px-5 py-2.5 rounded-full bg-cosmic/95 border border-gold/60 text-gold-light text-xs sm:text-sm shadow-xl flex items-center gap-2">
+      <span class="text-gold">✦</span>
+      <span id="toastMessage">已複製今日塔羅指引！</span>
+    </div>
+  </div>
+
+  <script>
+    /* ==========================================================================
+       1. 完整 22 張大阿爾克那 (Major Arcana) 資料庫
+       包含：編號、羅馬數字、中英文名、元素星象、專屬 SVG 圖騰、正逆位關鍵字與深度解析
+       ========================================================================== */
+    const MAJOR_ARCANA = [
+      {
+        id: 0, roman: "0", nameZh: "愚者", nameEn: "THE FOOL", element: "風元素 · 天王星",
+        svg: `<svg class="w-32 h-32 text-gold" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="1.6">
+                <circle cx="50" cy="24" r="10" stroke="#fceabb"/>
+                <path d="M50 8V11M50 37V40M34 24H37M63 24H66M39 13L41 15M59 33L61 35M61 13L59 15M41 33L39 35"/>
+                <path d="M22 82L45 48L62 66L78 44" stroke-linecap="round" stroke-linejoin="round"/>
+                <circle cx="52" cy="52" r="4" fill="#d4af37"/>
+                <path d="M18 82H82" stroke-dasharray="3 3"/>
+              </svg>`,
+        upright: {
+          keywords: ["純真起點", "無畏冒險", "自由靈魂", "無限潛能"],
+          general: "宇宙正為你敞開一扇全新的大門。現在是放下過度擔憂、以初學者般的純真與好奇心踏出第一步的最佳時刻。相信直覺，未知的旅程往往藏著最美的風景。",
+          love: "單身者有機會遇到令人耳目一新的對象，保持輕鬆自然的互動；有伴侶者適合一起規劃一趟說走就走的小旅行，為關係注入新鮮活力。",
+          career: "適合嘗試新領域、提出創新點子或啟動新專案。不要被過去的經驗框架限制，大膽跨出舒適圈將會帶來意想不到的驚喜。",
+          action: "今天去做一件你一直想嘗試、卻因為猶豫而還沒開始的小事。"
+        },
+        reversed: {
+          keywords: ["魯莽衝動", "逃避責任", "缺乏計畫", "迷失方向"],
+          general: "逆位的愚者提醒你檢視當下的步伐是否過於草率，或是因為害怕失敗而遲遲不敢面對現實。自由不等於漫無目的，給自己一點安定的錨點吧。",
+          love: "關係中可能出現逃避溝通或不夠穩定的傾向。若感到迷惘，先釐清自己真正渴望的伴侶關係，避免一時衝動做出決定。",
+          career: "執行計畫前請務必確認細節與風險，避免因粗心大意或準備不足而造成失誤。暫緩高風險的決策，先把基礎打穩。",
+          action: "花十分鐘把今天最重要的三件事寫下來，按部就班完成其中一項。"
+        }
+      },
+      {
+        id: 1, roman: "I", nameZh: "魔術師", nameEn: "THE MAGICIAN", element: "風元素 · 水星",
+        svg: `<svg class="w-32 h-32 text-gold" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="1.6">
+                <path d="M32 24C32 18 42 18 50 24C58 30 68 30 68 24C68 18 58 18 50 24C42 30 32 30 32 24Z" stroke="#fceabb"/>
+                <line x1="50" y1="36" x2="50" y2="78" stroke-width="2"/>
+                <circle cx="50" cy="36" r="3" fill="#d4af37"/>
+                <polygon points="50,48 64,62 50,76 36,62"/>
+                <circle cx="28" cy="54" r="3"/><circle cx="72" cy="54" r="3"/>
+              </svg>`,
+        upright: {
+          keywords: ["創造顯化", "資源整合", "自信掌控", "溝通魅力"],
+          general: "你手中已經握有實現目標所需的一切工具與天賦！魔術師象徵「意念化為現實」的強大顯化力，只要專注目標並付諸行動，就能創造令人驚豔的成果。",
+          love: "你的魅力與表達力正處於高峰，主動開啟話題或真誠表達心意，能讓感情迅速升溫。有伴侶者適合共同規劃未來藍圖。",
+          career: "工作表現亮眼，適合簡報提案、談判溝通或啟動創意企劃。善用身邊的人脈與資源，你能巧妙化解難題並脫穎而出。",
+          action: "明確寫下你現階段最想達成的一個目標，並立刻跨出第一步具體行動。"
+        },
+        reversed: {
+          keywords: ["能量分散", "溝通誤解", "缺乏自信", "華而不實"],
+          general: "逆位魔術師暗示你可能同時想做太多事，導致專注力被稀釋；或者因懷疑自己的能力而遲遲未動手。警惕表面功夫與言語上的誤會。",
+          love: "小心溝通時言不由衷或過度包裝自己。真誠比技巧更能打動人心，試著卸下防備傾聽對方的真實想法。",
+          career: "專案進度可能因資源分配不均或資訊不透明而卡關。檢查是否有未落實的承諾，專注把手邊最核心的一件事做好。",
+          action: "關閉多餘的手機通知一小時，全心全意專注處理眼前最關鍵的任務。"
+        }
+      },
+      {
+        id: 2, roman: "II", nameZh: "女祭司", nameEn: "THE HIGH PRIESTESS", element: "水元素 · 月亮",
+        svg: `<svg class="w-32 h-32 text-gold" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="1.6">
+                <path d="M56 22A22 22 0 1 0 72 58A17 17 0 1 1 56 22Z" stroke="#fceabb" fill="rgba(212,175,55,0.12)"/>
+                <line x1="26" y1="20" x2="26" y2="82"/><line x1="74" y1="20" x2="74" y2="82"/>
+                <rect x="38" y="64" width="24" height="16" rx="2"/>
+                <line x1="50" y1="64" x2="50" y2="80"/>
+              </svg>`,
+        upright: {
+          keywords: ["內在直覺", "靜謐智慧", "潛意識訊息", "沉澱觀察"],
+          general: "外在的喧囂之下，答案早已靜靜躺在你的內心深處。女祭司邀請你放慢腳步、保持冷靜觀察，透過直覺、夢境與靜心來洞悉事物的真相。",
+          love: "適合精神層面的深度交流與默契培養。單身者不急著投入，先享受獨處與自我滋養；有伴侶者可透過安靜陪伴感受彼此的心意。",
+          career: "目前適合幕後籌備、資料研究與深度思考，而非高調出擊。相信你對局勢的直覺判斷，它會引導你避開潛在盲點。",
+          action: "今晚睡前遠離螢幕 20 分鐘，靜坐深呼吸或寫下腦海浮現的直覺靈感。"
+        },
+        reversed: {
+          keywords: ["忽略直覺", "情緒壓抑", "表面資訊", "內心躁動"],
+          general: "當內心被外界雜音干擾時，我們容易忽略身體與直覺發出的警訊。逆位女祭司提醒你不要只看事情的表面，也別把真實情緒悶在心裡。",
+          love: "可能因為過度猜疑或封閉內心而產生距離感。試著溫和地說出自己的感受，別讓沉默變成彼此之間的隔閡。",
+          career: "資訊尚未明朗前不宜倉促下決定，小心聽信片面之詞。多查證細節，並給自己一點冷靜釐清思緒的空間。",
+          action: "找一個安靜的角落喝杯熱茶，問問自己：「我現在真正害怕或渴望的是什麼？」"
+        }
+      },
+      {
+        id: 3, roman: "III", nameZh: "皇后", nameEn: "THE EMPRESS", element: "土元素 · 金星",
+        svg: `<svg class="w-32 h-32 text-gold" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="1.6">
+                <circle cx="50" cy="36" r="16" stroke="#fceabb"/>
+                <line x1="50" y1="52" x2="50" y2="82" stroke-width="2"/>
+                <line x1="36" y1="68" x2="64" y2="68" stroke-width="2"/>
+                <path d="M34 22L42 28L50 18L58 28L66 22" stroke="#fceabb"/>
+              </svg>`,
+        upright: {
+          keywords: ["豐盛滋養", "感官美學", "溫柔包容", "創造孕育"],
+          general: "大地之母的豐盛能量正包圍著你。這是一段充滿美感、溫暖與創造力的時光，允許自己享受生活的美好，並用愛與耐心滋養你的計畫與人際。",
+          love: "感情充滿浪漫與溫柔的氛圍，非常適合表達關懷、享受美食約會。單身者散發迷人親和力，容易吸引真誠溫暖的桃花。",
+          career: "創意靈感源源不絕，特別有利於美學、設計、服務與團隊協作相關工作。先前的努力正逐漸開花結果，迎來實質回報。",
+          action: "好好寵愛自己一次，買一束花、享用一頓美味餐點，或整理居家美學空間。"
+        },
+        reversed: {
+          keywords: ["過度付出", "自我忽略", "依賴焦慮", "創意停滯"],
+          general: "你是否把太多精力放在照顧別人，卻忘了先填滿自己的能量杯？逆位皇后提醒你建立健康的情感界線，停止過度擔憂與控制。",
+          love: "關係中可能出現過度依賴或佔有慾較強的傾向。給彼此適度的呼吸空間，把重心拉回自我成長與愛自己。",
+          career: "工作上可能感到靈感枯竭或對成果過度焦慮。暫時放下完美主義，允許事情有自然醞釀與成長的時間。",
+          action: "今天練習對過度消耗你精力的請求溫柔說「不」，把時間留給自己。"
+        }
+      },
+      {
+        id: 4, roman: "IV", nameZh: "皇帝", nameEn: "THE EMPEROR", element: "火元素 · 牡羊座",
+        svg: `<svg class="w-32 h-32 text-gold" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="1.6">
+                <rect x="28" y="34" width="44" height="44" rx="4"/>
+                <path d="M28 34L50 18L72 34" stroke="#fceabb"/>
+                <line x1="50" y1="42" x2="50" y2="70" stroke-width="2"/>
+                <circle cx="50" cy="42" r="5" fill="rgba(212,175,55,0.3)"/>
+              </svg>`,
+        upright: {
+          keywords: ["秩序建立", "領導決斷", "穩固結構", "自律負責"],
+          general: "現在需要你展現成熟的領導力與理性架構。透過建立清晰的規則、長遠的規劃與堅定的自律，你將能掌控局勢，為未來築起穩固的城牆。",
+          love: "關係趨向穩定與務實，彼此能成為值得信賴的依靠。單身者可能遇到成熟穩重、有責任感的對象。",
+          career: "適合制定策略、管理專案、建立標準流程或承擔重要責任。保持客觀冷靜的判斷力，你的專業權威將獲得認可。",
+          action: "為手邊混亂的事務建立一套清晰的優先順序與時間表，並嚴格執行。"
+        },
+        reversed: {
+          keywords: ["過度控制", "固執僵化", "缺乏彈性", "壓力過載"],
+          general: "逆位皇帝警示我們過度緊繃與執著於掌控一切，反而會帶來無形的壓力與衝突。試著軟化強硬的立場，學會適度授權與信任他人。",
+          love: "相處時避免用說教或強勢的態度溝通，多一點傾聽與同理心，能讓關係重回溫暖流動。",
+          career: "小心因墨守成規而錯過變通的良機，或與主管、權威人士產生意見摩擦。保持開放心態接納不同觀點。",
+          action: "放下對某件小事的完美控制欲，允許它以不那麼完美但輕鬆的方式完成。"
+        }
+      },
+      {
+        id: 5, roman: "V", nameZh: "教皇", nameEn: "THE HIEROPHANT", element: "土元素 · 金牛座",
+        svg: `<svg class="w-32 h-32 text-gold" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="1.6">
+                <line x1="50" y1="16" x2="50" y2="84" stroke-width="2"/>
+                <line x1="34" y1="28" x2="66" y2="28" stroke="#fceabb"/>
+                <line x1="30" y1="42" x2="70" y2="42" stroke="#fceabb"/>
+                <line x1="36" y1="56" x2="64" y2="56" stroke="#fceabb"/>
+                <circle cx="34" cy="74" r="5"/><circle cx="66" cy="74" r="5"/>
+              </svg>`,
+        upright: {
+          keywords: ["傳統智慧", "良師益友", "信念價值", "學習傳承"],
+          general: "教皇象徵精神上的指引與成熟的智慧傳承。今天很適合向有經驗的前輩請教、閱讀經典書籍，或在團體與社群中找到志同道合的支持力量。",
+          love: "重視承諾、價值觀契合與長遠發展的關係。與伴侶坦誠討論彼此對未來的共識，能讓感情更加踏實。",
+          career: "遵循既有的專業規範與前人經驗能讓你事半功倍。適合進修學習、考取證照或尋求導師的建議。",
+          action: "閱讀一本能啟發思考的好書，或主動向一位你敬重的前輩請教建議。"
+        },
+        reversed: {
+          keywords: ["打破常規", "獨立思考", "盲從迷思", "突破框架"],
+          general: "逆位教皇鼓勵你跳脫傳統教條與社會期待的束縛，傾聽自己內心真正的價值觀。不要因為「大家都這樣做」而委屈自己。",
+          love: "感情不需要符合世俗的標準模板，找到只屬於你們兩人的獨特相處之道才是最重要的。",
+          career: "當傳統方法不再奏效時，就是大膽革新、嘗試非典型路徑的信號。勇敢提出你的獨特見解。",
+          action: "檢視一項你習以為常的規則或習慣，思考它是否真的適合現在的你。"
+        }
+      },
+      {
+        id: 6, roman: "VI", nameZh: "戀人", nameEn: "THE LOVERS", element: "風元素 · 雙子座",
+        svg: `<svg class="w-32 h-32 text-gold" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="1.6">
+                <circle cx="40" cy="52" r="18" stroke="#fceabb"/>
+                <circle cx="60" cy="52" r="18" stroke="#fceabb"/>
+                <path d="M50 20L53 27L60 28L55 33L56 40L50 36L44 40L45 33L40 28L47 27Z" fill="rgba(212,175,55,0.35)"/>
+              </svg>`,
+        upright: {
+          keywords: ["靈魂共鳴", "真誠選擇", "和諧夥伴", "價值契合"],
+          general: "戀人牌不僅代表美好的情感連結，更象徵人生中重要的「價值選擇」。當你跟隨內心最真實的渴望做出決定時，宇宙將會為你帶來和諧與祝福。",
+          love: "充滿心動與深度連結的能量！單身者有望遇見價值觀契合的對象；有伴侶者感情甜蜜升溫，適合坦誠分享內心世界。",
+          career: "團隊合作與跨部門溝通極為順暢，能遇到默契十足的合作夥伴。面臨職涯抉擇時，選擇最符合你核心熱情的道路。",
+          action: "向在乎的人真誠表達感謝或愛意，並在重要選擇上忠於自己的內心。"
+        },
+        reversed: {
+          keywords: ["內在矛盾", "關係失衡", "逃避抉擇", "價值衝突"],
+          general: "逆位戀人顯示你可能正處於兩難的猶豫之中，或是與他人的期待產生了落差。在做出外部決定前，請先整合內在的矛盾聲音。",
+          love: "小心因溝通不良或缺乏共識而產生疏離。別把問題掃進地毯下，坦誠面對彼此的差異才能找到新的平衡。",
+          career: "合作夥伴之間可能出現理念不合或分工不清的狀況。重新確認共同目標與權責界線，避免模糊地帶。",
+          action: "在紙上列出目前猶豫選項的優缺點，釐清哪一個才符合你長遠的價值觀。"
+        }
+      },
+      {
+        id: 7, roman: "VII", nameZh: "戰車", nameEn: "THE CHARIOT", element: "水元素 · 巨蟹座",
+        svg: `<svg class="w-32 h-32 text-gold" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="1.6">
+                <polygon points="50,18 76,68 24,68" stroke="#fceabb"/>
+                <circle cx="34" cy="74" r="9"/><circle cx="66" cy="74" r="9"/>
+                <line x1="50" y1="32" x2="50" y2="68" stroke-width="2"/>
+                <path d="M42 26L50 18L58 26"/>
+              </svg>`,
+        upright: {
+          keywords: ["意志勝利", "果斷前行", "駕馭衝突", "全力衝刺"],
+          general: "戰車帶來強勁的推進力與勝利曙光！只要你目標明確、集中意志力駕馭內在矛盾，就能衝破重重阻礙，迎來突破性的進展。",
+          love: "在感情中展現積極主動的態度，勇敢追求心之所向。有伴侶者能攜手克服外在考驗，朝共同目標邁進。",
+          career: "行動力與執行力爆棚，非常適合攻克高難度任務、業績衝刺或出差拓展。保持專注，勝利就在前方。",
+          action: "鎖定今天最具挑戰性的一項任務，一鼓作氣將它推進完成！"
+        },
+        reversed: {
+          keywords: ["方向失控", "急躁冒進", "動力耗竭", "內在拉扯"],
+          general: "逆位戰車提醒你檢查是否因為太急於求成而失去了方向感，或者內在兩種相反的想法正互相拉扯，讓你原地空轉。",
+          love: "相處中避免過於強勢或急躁，給感情一點自然發酵的時間，別讓情緒衝動主導對話。",
+          career: "計畫可能遇到突發阻礙或進度延宕。此時硬闖只會消耗能量，先踩煞車重新校準方向再出發。",
+          action: "深呼吸三次，確認自己努力的方向是否正確，而非只是盲目忙碌。"
+        }
+      },
+      {
+        id: 8, roman: "VIII", nameZh: "力量", nameEn: "STRENGTH", element: "火元素 · 獅子座",
+        svg: `<svg class="w-32 h-32 text-gold" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="1.6">
+                <path d="M30 26C30 20 41 20 50 26C59 32 70 32 70 26C70 20 59 20 50 26C41 32 30 32 30 26Z" stroke="#fceabb"/>
+                <circle cx="50" cy="58" r="18"/>
+                <path d="M40 54Q50 68 60 54" stroke-linecap="round"/>
+                <circle cx="44" cy="50" r="2" fill="#d4af37"/><circle cx="56" cy="50" r="2" fill="#d4af37"/>
+              </svg>`,
+        upright: {
+          keywords: ["以柔克剛", "內在勇氣", "溫柔堅定", "自我接納"],
+          general: "真正的力量並非來自外在的強硬對抗，而是源於內心深處的平靜、慈悲與自信。你擁有足夠的勇氣與耐心，溫柔地馴服內心的恐懼與外界的挑戰。",
+          love: "用包容與理解化解彼此的小摩擦，你的溫暖陪伴能讓伴侶感到無比安心。單身者散發自信從容的魅力。",
+          career: "面對棘手的人際或客戶問題，以同理心與耐性溝通將無往不利。穩健的韌性會讓你贏得最終的信任。",
+          action: "面對今天令你煩躁的人事物，試著先給予一個微笑與深呼吸，用溫柔化解張力。"
+        },
+        reversed: {
+          keywords: ["自我懷疑", "情緒波動", "缺乏耐心", "能量低落"],
+          general: "逆位力量反映你最近可能對自己太嚴苛，或感到內在能量有些疲憊。允許自己偶爾脆弱，接納不完美的狀態，才是恢復力量的開始。",
+          love: "容易因為缺乏安全感而產生小情緒。先好好安撫自己的內在小孩，不要把焦慮投射到對方身上。",
+          career: "遇到挫折時別急著否定自己的專業能力，適度休息充電，找回內心的節奏感。",
+          action: "對鏡子裡的自己說一句肯定與鼓勵的話，肯定自己一路走來的努力。"
+        }
+      },
+      {
+        id: 9, roman: "IX", nameZh: "隱者", nameEn: "THE HERMIT", element: "土元素 · 處女座",
+        svg: `<svg class="w-32 h-32 text-gold" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="1.6">
+                <polygon points="50,18 68,42 62,74 38,74 32,42"/>
+                <polygon points="50,34 53,41 60,42 55,47 56,54 50,50 44,54 45,47 40,42 47,41" fill="#fceabb" stroke="#fceabb"/>
+                <line x1="26" y1="82" x2="74" y2="82" stroke-dasharray="2 3"/>
+              </svg>`,
+        upright: {
+          keywords: ["獨處內省", "真理探尋", "心靈明燈", "沉澱智慧"],
+          general: "隱者高舉著內心智慧的明燈，邀請你暫時抽離外界的紛擾與社交喧囂。在安靜的獨處時光中，你將能看清真正重要的事，找到屬於自己的答案。",
+          love: "適合給彼此一點獨立思考的空間，或進行一場深入靈魂的對話。單身者享受高品質的獨處，能更清楚未來伴侶的模樣。",
+          career: "適合獨立作業、深度研究、復盤檢討或規劃長遠藍圖。不急著追求表面熱鬧，紮實打磨內功最有價值。",
+          action: "為自己安排一段不被打擾的獨處時光（例如散步或寫日記），傾聽內在聲音。"
+        },
+        reversed: {
+          keywords: ["過度孤立", "逃避社交", "陷入鑽牛角尖", "抗拒建議"],
+          general: "逆位隱者提醒你注意「沉澱」與「封閉」之間的一線之隔。別讓自己獨自鑽牛角尖太久，適時向信任的朋友敞開心扉，陽光才能照進來。",
+          love: "避免因為害怕受傷而築起高牆，或冷處理感情問題。主動釋出一點善意，能打破僵局。",
+          career: "閉門造車容易陷入思維盲點，試著與同事交流想法或尋求外部回饋，能帶來意想不到的突破。",
+          action: "傳一則溫暖的訊息給好久不見的朋友，重新建立一點輕鬆的人際連結。"
+        }
+      },
+      {
+        id: 10, roman: "X", nameZh: "命運之輪", nameEn: "WHEEL OF FORTUNE", element: "火元素 · 木星",
+        svg: `<svg class="w-32 h-32 text-gold" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="1.6">
+                <circle cx="50" cy="50" r="32" stroke="#fceabb"/>
+                <circle cx="50" cy="50" r="18"/>
+                <line x1="50" y1="18" x2="50" y2="82"/>
+                <line x1="18" y1="50" x2="82" y2="50"/>
+                <line x1="27" y1="27" x2="73" y2="73"/>
+                <line x1="73" y1="27" x2="27" y2="73"/>
+                <circle cx="50" cy="50" r="4" fill="#d4af37"/>
+              </svg>`,
+        upright: {
+          keywords: ["幸運轉折", "順勢而為", "週期更迭", "契機降臨"],
+          general: "命運的齒輪正朝著有利的方向轉動！這是一張充滿驚喜與轉折的牌，保持開放與彈性，敏銳捕捉身邊出現的新契機，幸運之神正站在你這邊。",
+          love: "感情迎來正向轉機！單身者可能在不經意的場合遇見命中注定的緣分；有伴侶者關係邁入新階段。",
+          career: "事業出現新的機會窗口或貴人相助。順應局勢變化靈活調整策略，把握當下就能乘風而起。",
+          action: "保持敏銳與樂觀，對今天出現的突發邀請或新點子抱持開放態度。"
+        },
+        reversed: {
+          keywords: ["暫時延宕", "抗拒改變", "運勢起伏", "隨遇而安"],
+          general: "逆位命運之輪表示外在環境可能出現一些非預期的變動或小波折。與其焦慮地試圖對抗潮流，不如保持平常心，靜待風浪過去。",
+          love: "關係可能暫時處於磨合或停滯期，別急著強求結果，給彼此一點時間適應變化。",
+          career: "計畫進度可能受到外部因素影響而延後。把這段緩衝期用來優化細節，為下一波好運做好準備。",
+          action: "練習接納一件不在計畫內的小插曲，告訴自己：「一切都是最好的安排。」"
+        }
+      },
+      {
+        id: 11, roman: "XI", nameZh: "正義", nameEn: "JUSTICE", element: "風元素 · 天秤座",
+        svg: `<svg class="w-32 h-32 text-gold" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="1.6">
+                <line x1="50" y1="18" x2="50" y2="82" stroke-width="2"/>
+                <line x1="24" y1="36" x2="76" y2="36" stroke="#fceabb" stroke-width="2"/>
+                <path d="M24 36L16 56H32L24 36Z"/>
+                <path d="M76 36L68 56H84L76 36Z"/>
+                <circle cx="50" cy="24" r="4" fill="#d4af37"/>
+              </svg>`,
+        upright: {
+          keywords: ["客觀公正", "因果平衡", "理性抉擇", "誠實負責"],
+          general: "正義牌象徵清晰理性的判斷與公平的回報。你過去所付出的努力與真誠，如今都將獲得公正的衡量。保持客觀中立，做出問心無愧的決定。",
+          love: "關係講求平等互惠與真誠溝通。適合坦誠討論彼此的付出與界線，建立健康平衡的相處模式。",
+          career: "有利於合約簽署、法務審核、績效評估與理性決策。用事實與數據說話，你的專業與誠信將為你贏得尊重。",
+          action: "面對今天的選擇或紛爭，試著抽離情緒，站在客觀第三方的角度理性分析。"
+        },
+        reversed: {
+          keywords: ["失衡偏頗", "逃避責任", "猶豫不決", "標準不一"],
+          general: "逆位正義提醒你檢視生活中是否有「付出與回報失衡」的領域，或是因為害怕承擔後果而遲遲不敢做出公平的決定。",
+          love: "小心在關係中過度計較得失，或者一味委屈自己迎合對方。找回內心的天平，愛自己與愛人同樣重要。",
+          career: "處理文件、合約或溝通時務必仔細核對，避免因偏見或疏忽造成不公平的結果。",
+          action: "檢視今天時間與精力的分配，調整一件讓你覺得「太勉強自己」的安排。"
+        }
+      },
+      {
+        id: 12, roman: "XII", nameZh: "倒吊人", nameEn: "THE HANGED MAN", element: "水元素 · 海王星",
+        svg: `<svg class="w-32 h-32 text-gold" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="1.6">
+                <line x1="24" y1="20" x2="76" y2="20" stroke-width="2"/>
+                <line x1="50" y1="20" x2="50" y2="42"/>
+                <polygon points="50,42 36,64 64,64"/>
+                <circle cx="50" cy="74" r="9" stroke="#fceabb"/>
+              </svg>`,
+        upright: {
+          keywords: ["換位思考", "暫停沉澱", "放下執著", "全新視角"],
+          general: "有時候「暫停」才是前進最快的路。倒吊人邀請你主動放下對結果的執著，倒轉看世界的角度——當你換個視角，原本的困境將瞬間化為智慧的禮物。",
+          love: "試著站在對方的立場理解他的處境與感受。感情暫時進入平緩觀察期，不急著推進，享受當下的靜好。",
+          career: "專案可能進入等待期或需要重新調整方向。利用這段空檔反思策略、學習新技能，會有意想不到的頓悟。",
+          action: "針對一件困擾你的事，強迫自己想出三個「完全相反」的看待角度。"
+        },
+        reversed: {
+          keywords: ["無謂犧牲", "僵持不下", "抗拒放下", "拖延停滯"],
+          general: "逆位倒吊人提醒你別再做沒有意義的自我犧牲或無謂等待。如果一件事已經明顯行不通，勇敢承認並轉身離開，才是對自己最大的慈悲。",
+          love: "停止單方面的委曲求全，健康的感情需要雙向奔赴，而不是一個人苦苦支撐。",
+          career: "別再執著於已經沉沒的成本，果斷結束低效的忙碌，把能量投入真正有價值的地方。",
+          action: "果斷放棄一項已經讓你感到消耗卻毫無進展的執念。"
+        }
+      },
+      {
+        id: 13, roman: "XIII", nameZh: "死神", nameEn: "DEATH", element: "水元素 · 天蠍座",
+        svg: `<svg class="w-32 h-32 text-gold" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="1.6">
+                <path d="M50 22C34 22 24 34 24 50C24 66 34 78 50 78" stroke="#fceabb"/>
+                <path d="M50 22C66 22 76 34 76 50C76 66 66 78 50 78" stroke-dasharray="3 3"/>
+                <circle cx="50" cy="50" r="8" fill="rgba(212,175,55,0.25)"/>
+                <path d="M50 34V42M50 58V66M34 50H42M58 50H66"/>
+              </svg>`,
+        upright: {
+          keywords: ["破舊立新", "蛻變重生", "斷捨離", "階段結束"],
+          general: "死神牌是塔羅中最具轉化力量的卡片之一，它象徵「舊事物的自然落幕」與「新生命的破繭而出」。勇敢告別不再適合你的過去，才能為美好的未來騰出空間。",
+          love: "關係經歷深刻的轉化與重塑。告別舊有的相處模式或結束消耗的關係，單身者準備迎接全新的感情篇章。",
+          career: "某個專案、職位或工作習慣即將告一段落。順應轉型趨勢，放下包袱，你將迎來全新的職涯跑道。",
+          action: "進行一次實體或數位的「斷捨離」，刪除不需要的檔案或丟掉一件舊物。"
+        },
+        reversed: {
+          keywords: ["抗拒改變", "執著過去", "停滯不前", "害怕未知"],
+          general: "逆位死神顯示你正緊抓著已經該結束的人事物不放，因為害怕改變而停留在原地。請相信，放手不是失去，而是讓自己重獲自由。",
+          love: "別再沉溺於過去的回憶或前任的影子裡，給現在的自己一個重新出發的機會。",
+          career: "抗拒新制度或新技術只會讓自己更加吃力，試著小步嘗試改變，你會發現沒有想像中可怕。",
+          action: "寫下一個你一直不敢放下的過去包袱，然後撕掉紙張，象徵正式告別。"
+        }
+      },
+      {
+        id: 14, roman: "XIV", nameZh: "節制", nameEn: "TEMPERANCE", element: "火元素 · 射手座",
+        svg: `<svg class="w-32 h-32 text-gold" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="1.6">
+                <path d="M30 30H44L40 46H34L30 30Z"/>
+                <path d="M56 54H70L66 70H60L56 54Z"/>
+                <path d="M42 40C48 44 52 50 58 56" stroke="#fceabb" stroke-width="2" stroke-dasharray="2 2"/>
+                <polygon points="50,18 55,28 45,28" fill="#d4af37"/>
+              </svg>`,
+        upright: {
+          keywords: ["和諧平衡", "耐心調和", "身心療癒", "中庸之道"],
+          general: "節制天使正將兩杯生命之水溫柔交融，象徵「平衡、療癒與整合」。不疾不徐地調和工作與生活、理性與感性，你將感受到內心深處的平靜與順流。",
+          love: "相處如春風般自然舒適，彼此懂得包容與體諒。單身者可在輕鬆的交流中慢慢培養深厚情誼。",
+          career: "跨部門協調、團隊整合與溝通協調極為順利。保持耐心與彈性，能將不同資源融合成最佳方案。",
+          action: "今天刻意放慢說話與吃飯的速度，多喝溫水，感受身心平衡的節奏。"
+        },
+        reversed: {
+          keywords: ["身心失衡", "過度極端", "缺乏耐性", "情緒躁動"],
+          general: "逆位節制提醒你最近生活可能出現了「過度傾斜」的狀況，例如過度熬夜工作或情緒起伏過大。是時候踩下煞車，重新校準生活節奏了。",
+          love: "溝通時容易因為沒耐心而語氣急躁，放慢步調傾聽對方，避免小事化大。",
+          career: "注意工作與休息的界線，過度透支只會降低效率。重新調整時間分配，找回穩定步調。",
+          action: "今晚比平常早 30 分鐘上床休息，讓過度消耗的身心獲得修復。"
+        }
+      },
+      {
+        id: 15, roman: "XV", nameZh: "惡魔", nameEn: "THE DEVIL", element: "土元素 · 摩羯座",
+        svg: `<svg class="w-32 h-32 text-gold" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="1.6">
+                <polygon points="50,76 26,34 74,34" stroke="#fceabb"/>
+                <circle cx="50" cy="48" r="10"/>
+                <path d="M36 22L42 34M64 22L58 34" stroke-width="2"/>
+                <circle cx="38" cy="76" r="5"/><circle cx="62" cy="76" r="5"/>
+              </svg>`,
+        upright: {
+          keywords: ["欲望執念", "無形束縛", "物質誘惑", "覺察陰影"],
+          general: "惡魔牌是一面誠實的鏡子，照見我們內心深處的執念、過度依賴或物質誘惑。請記住，頸上的鎖鏈其實是鬆動的——只要你願意覺察，隨時都能親手解開。",
+          love: "關係中可能存在強烈的吸引力，但也伴隨著佔有慾、依賴或不對等的拉扯。保持清醒的自我意識，別在愛裡迷失自己。",
+          career: "警惕過度追求短期利益、加班成癮或被業績壓力綁架。檢視自己是否為了外在認可而犧牲了健康與原則。",
+          action: "覺察今天讓你產生焦慮或衝動消費的念頭，告訴自己：「我有權選擇不被它控制。」"
+        },
+        reversed: {
+          keywords: ["掙脫束縛", "重獲自由", "戒除惡習", "覺醒釋放"],
+          general: "好消息！逆位惡魔代表「覺醒與解脫」。你正在看清過去限制你的模式，並鼓起勇氣掙脫不健康的關係、壞習慣或自我設限的信念。",
+          love: "看清關係中的盲點後，你不再盲目迎合，開始重拾主導權與健康的愛。",
+          career: "逐漸擺脫高壓或無意義的內耗環境，思維變得更加清明自由。",
+          action: "戒除一個消耗精力的微習慣（例如睡前無意識滑手機），慶祝自己重獲掌控感。"
+        }
+      },
+      {
+        id: 16, roman: "XVI", nameZh: "高塔", nameEn: "THE TOWER", element: "火元素 · 火星",
+        svg: `<svg class="w-32 h-32 text-gold" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="1.6">
+                <rect x="38" y="34" width="24" height="46"/>
+                <polygon points="34,34 50,20 66,34"/>
+                <polyline points="68,14 54,30 64,32 48,48" stroke="#fceabb" stroke-width="2"/>
+                <line x1="28" y1="80" x2="72" y2="80"/>
+              </svg>`,
+        upright: {
+          keywords: ["突發劇變", "打破假象", "頓悟覺醒", "重建根基"],
+          general: "閃電擊中建立在脆弱沙地上的高塔，帶來震撼性的真相或突發改變。雖然當下令人措手不及，但唯有摧毀虛假的舊結構，你才能在堅實的土地上重建真正屬於你的城堡。",
+          love: "壓抑已久的秘密或問題可能突然浮上檯面。坦誠面對真相雖然痛快，卻能徹底清除關係中的隱患。",
+          career: "計畫可能出現突發變動或重組。保持冷靜應變，把危機視為淘汰舊模式、加速升級的契機。",
+          action: "面對突如其來的計畫變動，先深呼吸穩住陣腳，專注於「現在能補救的下一步」。"
+        },
+        reversed: {
+          keywords: ["避免災難", "內在震盪", "延遲改變", "釋放壓力"],
+          general: "逆位高塔表示最劇烈的衝擊已經過去，或是你提前察覺了危機並成功避開了大災難。釋放內心積壓已久的壓力，別讓恐懼困住自己。",
+          love: "透過及時溝通化解了一場潛在的爭執，關係在驚險中獲得了調整的機會。",
+          career: "風險在可控範圍內得到緩解，趁現在趕緊補強系統漏洞與備案計畫。",
+          action: "做一次深度的情緒釋放（如運動或傾訴），別把壓力悶到臨界點。"
+        }
+      },
+      {
+        id: 17, roman: "XVII", nameZh: "星星", nameEn: "THE STAR", element: "風元素 · 水瓶座",
+        svg: `<svg class="w-32 h-32 text-gold" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="1.6">
+                <polygon points="50,16 56,34 75,34 60,45 66,63 50,52 34,63 40,45 25,34 44,34" stroke="#fceabb" fill="rgba(212,175,55,0.2)"/>
+                <circle cx="26" cy="22" r="2" fill="#fceabb"/><circle cx="74" cy="22" r="2" fill="#fceabb"/>
+                <path d="M24 76Q37 70 50 76T76 76" stroke-linecap="round"/>
+                <path d="M28 84Q40 78 52 84T74 84" stroke-linecap="round"/>
+              </svg>`,
+        upright: {
+          keywords: ["希望曙光", "靈感湧現", "溫柔療癒", "真誠坦率"],
+          general: "風雨過後，夜空中最明亮的星辰正為你閃耀。星星牌帶來深層的心靈療癒、源源不絕的靈感與對未來的純粹希望。保持信念，美好的願望正在路上。",
+          love: "感情充滿真誠、清新與治癒的能量。單身者容易吸引靈魂契合的對象；有伴侶者能卸下防備，享受純粹美好的陪伴。",
+          career: "創意靈感大爆發，非常適合藝術創作、品牌規劃與長遠願景發想。你真誠的態度也會吸引貴人主動提供協助。",
+          action: "抬頭看看今晚的天空，在心中默默許下一個你最真誠的願望。"
+        },
+        reversed: {
+          keywords: ["信心動搖", "自我懷疑", "靈感暫歇", "悲觀疲憊"],
+          general: "逆位星星並非失去希望，而是烏雲暫時遮住了星光。當你感到疲憊或對未來產生懷疑時，請溫柔地照顧自己，星辰依然在雲層之上閃耀。",
+          love: "別因為過去的失望而對愛情關上心門，先重新找回對自己的信心與愛。",
+          career: "創意或動力暫時陷入低潮，別強迫自己立刻產出，去接觸大自然或藝術能幫你重新充電。",
+          action: "寫下三件今天值得感恩的小事，重新點亮內在的希望微光。"
+        }
+      },
+      {
+        id: 18, roman: "XVIII", nameZh: "月亮", nameEn: "THE MOON", element: "水元素 · 雙魚座",
+        svg: `<svg class="w-32 h-32 text-gold" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="1.6">
+                <path d="M58 20A26 26 0 1 0 76 64A20 20 0 1 1 58 20Z" stroke="#fceabb" fill="rgba(212,175,55,0.15)"/>
+                <path d="M22 76Q36 70 50 76T78 76"/>
+                <circle cx="34" cy="44" r="2" fill="#fceabb"/><circle cx="28" cy="56" r="1.5" fill="#fceabb"/>
+              </svg>`,
+        upright: {
+          keywords: ["直覺夢境", "迷霧探索", "潛意識恐懼", "敏銳感受"],
+          general: "月光灑在靜謐的湖面上，營造出浪漫卻也帶點朦朧的氛圍。目前局勢可能還有未明朗的細節，別被內心想像出的恐懼嚇倒，依靠直覺慢慢前行即可。",
+          love: "情緒變得特別敏銳細膩，容易產生浪漫幻想或莫名的不安。多一點真誠確認，少一點內心小劇場。",
+          career: "專案資訊尚未完全透明前，不宜做出重大承諾或簽約。適合從事藝術創作、心理洞察與幕後觀察。",
+          action: "留意昨晚的夢境或今天閃過的直覺，但面對重要決定先保留一天的觀察期。"
+        },
+        reversed: {
+          keywords: ["迷霧散去", "真相大白", "克服恐懼", "情緒清明"],
+          general: "好轉的信號！逆位月亮象徵清晨的第一道曙光正驅散夜晚的迷霧與焦慮。過去讓你困惑不安的事情逐漸水落石出，內心重獲踏實與清明。",
+          love: "誤會與猜忌逐漸化解，彼此能夠更坦誠地看清關係的真實樣貌。",
+          career: "隱藏的問題浮上檯面並得到解決，思路變得清晰，可以重新制定務實的行動計畫。",
+          action: "針對一件一直讓你擔憂的事，去查證客觀事實，你會發現其實沒那麼可怕。"
+        }
+      },
+      {
+        id: 19, roman: "XIX", nameZh: "太陽", nameEn: "THE SUN", element: "火元素 · 太陽",
+        svg: `<svg class="w-32 h-32 text-gold" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="1.6">
+                <circle cx="50" cy="50" r="18" stroke="#fceabb" fill="rgba(212,175,55,0.28)"/>
+                <line x1="50" y1="16" x2="50" y2="26" stroke-width="2"/>
+                <line x1="50" y1="74" x2="50" y2="84" stroke-width="2"/>
+                <line x1="16" y1="50" x2="26" y2="50" stroke-width="2"/>
+                <line x1="74" y1="50" x2="84" y2="50" stroke-width="2"/>
+                <line x1="26" y1="26" x2="33" y2="33" stroke-width="2"/>
+                <line x1="67" y1="67" x2="74" y2="74" stroke-width="2"/>
+                <line x1="74" y1="26" x2="67" y2="33" stroke-width="2"/>
+                <line x1="33" y1="67" x2="26" y2="74" stroke-width="2"/>
+              </svg>`,
+        upright: {
+          keywords: ["光芒萬丈", "純粹喜悅", "成功豐收", "活力自信"],
+          general: "太陽是塔羅牌中最充滿正能量與祝福的卡片！所有的陰霾一掃而空，你正散發著溫暖自信的光芒，無論是事業、人際或個人成長都將迎來明朗的成功與喜悅。",
+          love: "感情陽光燦爛、充滿歡笑與坦誠！單身者極具魅力，容易吸引開朗正向的對象；有伴侶者適合一起出遊或分享喜悅。",
+          career: "努力獲得公開肯定與豐碩成果，非常適合公開發表、團隊慶功與拓展新業務。大膽展現你的才華吧！",
+          action: "今天大方讚美身邊的一個人，並盡情享受陽光與當下的快樂！"
+        },
+        reversed: {
+          keywords: ["暫時陰天", "過度樂觀", "能量稍減", "找回初心"],
+          general: "逆位太陽依然保有溫暖的底色，只是光芒稍微內斂了一些。可能因為過度忙碌而感到些許疲憊，或者對細節過於樂觀而忽略了小瑕疵。",
+          love: "關係本質依然美好，只需多花一點心思經營日常小浪漫，別把對方的好視為理所當然。",
+          career: "成果仍在穩步累積中，只是時間稍微延後一點。檢查細節是否完善，保持積極心態即可。",
+          action: "到戶外曬曬太陽 15 分鐘，讓自然光線為你重新注入活力。"
+        }
+      },
+      {
+        id: 20, roman: "XX", nameZh: "審判", nameEn: "JUDGEMENT", element: "火元素 · 冥王星",
+        svg: `<svg class="w-32 h-32 text-gold" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="1.6">
+                <polygon points="32,36 72,22 72,50" stroke="#fceabb"/>
+                <line x1="22" y1="36" x2="32" y2="36" stroke-width="2"/>
+                <path d="M50 56V78M38 66H62" stroke-width="2"/>
+                <circle cx="50" cy="56" r="24" stroke-dasharray="3 3"/>
+              </svg>`,
+        upright: {
+          keywords: ["靈魂覺醒", "關鍵召喚", "寬恕釋懷", "全新蛻變"],
+          general: "號角響起，這是靈魂覺醒與升級的關鍵時刻！過去所有的經驗與累積在此刻匯聚，你將看清自己真正的使命，放下過去的遺憾，迎來煥然一新的重生。",
+          love: "感情迎來重要的轉折或深度坦白。過去的心結獲得釋懷，單身者可能重新遇見值得珍惜的緣分，或徹底告別舊愛迎向新生。",
+          career: "過往的努力終於迎來關鍵評估與回報，適合做出重要的職涯決定、轉職或開啟更符合天賦的新方向。",
+          action: "原諒過去某個不夠完美的自己，帶著學到的智慧昂首邁向下一階段。"
+        },
+        reversed: {
+          keywords: ["自我批判", "猶豫不決", "錯過信號", "沈溺悔恨"],
+          general: "逆位審判提醒你停止對自己過度嚴苛的批判與後悔。一直回頭看過去的失誤，會讓你聽不見當下宇宙為你吹響的新機會號角。",
+          love: "別再反覆翻舊帳或懷疑自己值不值得被愛，放下過去才能擁抱眼前的幸福。",
+          career: "面對機會時別因為害怕失敗而過度猶豫，相信自己的累積，勇敢回應內心的召喚。",
+          action: "寫下你近期最有成就感的三件事，用自我肯定取代自我懷疑。"
+        }
+      },
+      {
+        id: 21, roman: "XXI", nameZh: "世界", nameEn: "THE WORLD", element: "土元素 · 土星",
+        svg: `<svg class="w-32 h-32 text-gold" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="1.6">
+                <ellipse cx="50" cy="50" rx="24" ry="34" stroke="#fceabb" stroke-width="2"/>
+                <circle cx="50" cy="50" r="14"/>
+                <path d="M22 24L26 28M78 24L74 28M22 76L26 72M78 76L74 72" stroke="#fceabb"/>
+                <circle cx="50" cy="50" r="3" fill="#d4af37"/>
+              </svg>`,
+        upright: {
+          keywords: ["圓滿達成", "整合昇華", "旅程里程碑", "自由自在"],
+          general: "恭喜你！世界牌是 22 張大阿爾克那的最高榮耀與圓滿。一個重要的人生週期正畫下完美句點，你不僅達成了目標，更收穫了內在的完整與智慧，準備邁向更高維度的新旅程。",
+          love: "感情達到深度的和諧、滿足與穩定，彼此成為生命中最完整的伴侶。單身者內在富足，吸引高頻率的優質緣分。",
+          career: "專案圓滿成功、目標順利達成！非常適合跨國合作、拓展視野或慶祝里程碑。你的專業成就獲得廣泛肯定。",
+          action: "好好慶祝自己近期完成的一個階段性目標，感謝一路上所有的經歷與幫助。"
+        },
+        reversed: {
+          keywords: ["最後一哩路", "尚未收尾", "尋求突破", "渴望完整"],
+          general: "逆位世界代表你距離圓滿成功只差最後一步！檢視是否還有幾個小細節尚未收尾，或者內心還有一絲對完成的猶豫。堅持下去，勝利就在眼前。",
+          love: "關係還差一點坦誠溝通就能更進一步，別在臨門一腳時退縮。",
+          career: "專案接近尾聲，務必做好最後的品質把關與收尾工作，避免虎頭蛇尾。",
+          action: "列出手邊某項計畫尚未完成的最後一個小步驟，今天內將它徹底結案。"
+        }
+      }
+    ];
+
+    /* ==========================================================================
+       2. 應用程式狀態與 LocalStorage 管理
+       ========================================================================== */
+    const STORAGE_KEYS = {
+      HISTORY: 'daily_tarot_history_v1',
+      DAILY_LOCK_MODE: 'daily_tarot_lock_mode_v1',
+      TODAY_RECORD: 'daily_tarot_today_record_v1'
+    };
+
+    let appState = {
+      currentQuestion: '',
+      currentRecord: null,
+      isDailyLockMode: false,
+      history: []
+    };
+
+    /* ==========================================================================
+       3. 初始化與動態星空背景 (Canvas)
+       ========================================================================== */
+    window.onload = function() {
+      initStarfield();
+      initDateDisplay();
+      loadAppState();
+    };
+
+    // 星空背景粒子動畫
+    function initStarfield() {
+      const canvas = document.getElementById('starfield');
+      const ctx = canvas.getContext('2d');
+      let stars = [];
+      let width, height;
+
+      function resize() {
+        width = canvas.width = window.innerWidth;
+        height = canvas.height = window.innerHeight;
+        createStars();
+      }
+
+      function createStars() {
+        const count = Math.min(Math.floor((width * height) / 7500), 180);
+        stars = [];
+        for (let i = 0; i < count; i++) {
+          stars.push({
+            x: Math.random() * width,
+            y: Math.random() * height,
+            radius: Math.random() * 1.5 + 0.3,
+            alpha: Math.random(),
+            speed: Math.random() * 0.015 + 0.004,
+            isGold: Math.random() > 0.72
+          });
+        }
+      }
+
+      function animate() {
+        ctx.clearRect(0, 0, width, height);
+        stars.forEach(star => {
+          star.alpha += star.speed;
+          if (star.alpha > 1 || star.alpha < 0.1) {
+            star.speed = -star.speed;
+          }
+          ctx.beginPath();
+          ctx.arc(star.x, star.y, star.radius, 0, Math.PI * 2);
+          ctx.fillStyle = star.isGold 
+            ? `rgba(243, 229, 171, ${Math.max(0.1, star.alpha)})` 
+            : `rgba(210, 215, 255, ${Math.max(0.1, star.alpha * 0.8)})`;
+          ctx.fill();
+        });
+        requestAnimationFrame(animate);
+      }
+
+      window.addEventListener('resize', resize);
+      resize();
+      animate();
+    }
+
+    // 格式化今日日期字串 (YYYY-MM-DD 與中文顯示)
+    function getTodayDateKey() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, '0');
+      const d = String(now.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function initDateDisplay() {
+      const now = new Date();
+      const weekdays = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'];
+      const formatted = `${now.getFullYear()}年${now.getMonth() + 1}月${now.getDate()}日 · ${weekdays[now.getDay()]}`;
+      document.getElementById('todayDateDisplay').textContent = formatted;
+    }
+
+    // 載入 LocalStorage 狀態
+    function loadAppState() {
+      try {
+        const savedHistory = localStorage.getItem(STORAGE_KEYS.HISTORY);
+        if (savedHistory) {
+          appState.history = JSON.parse(savedHistory);
+        }
+
+        const savedLockMode = localStorage.getItem(STORAGE_KEYS.DAILY_LOCK_MODE);
+        appState.isDailyLockMode = savedLockMode === 'true';
+        document.getElementById('dailyLockToggle').checked = appState.isDailyLockMode;
+
+        updateHistoryBadge();
+        checkDailyLockStatus();
+      } catch (e) {
+        console.error('讀取儲存資料失敗:', e);
+      }
+    }
+
+    // 檢查每日鎖定模式狀態
+    function checkDailyLockStatus() {
+      const todayKey = getTodayDateKey();
+      const todayRecordRaw = localStorage.getItem(STORAGE_KEYS.TODAY_RECORD);
+      const lockedNoticeBox = document.getElementById('lockedNoticeBox');
+      const startDrawBtn = document.getElementById('startDrawBtn');
+      const redrawBtn = document.getElementById('redrawBtn');
+
+      if (appState.isDailyLockMode && todayRecordRaw) {
+        const parsed = JSON.parse(todayRecordRaw);
+        if (parsed.dateKey === todayKey) {
+          lockedNoticeBox.classList.remove('hidden');
+          startDrawBtn.classList.add('opacity-50', 'pointer-events-none');
+          if (redrawBtn) redrawBtn.classList.add('hidden');
+          return;
+        }
+      }
+
+      lockedNoticeBox.classList.add('hidden');
+      startDrawBtn.classList.remove('opacity-50', 'pointer-events-none');
+      if (redrawBtn) redrawBtn.classList.remove('hidden');
+    }
+
+    function toggleDailyLockMode() {
+      const isChecked = document.getElementById('dailyLockToggle').checked;
+      appState.isDailyLockMode = isChecked;
+      localStorage.setItem(STORAGE_KEYS.DAILY_LOCK_MODE, String(isChecked));
+      checkDailyLockStatus();
+      showToast(isChecked ? '已開啟「每日一抽儀式模式」' : '已切換為「自由體驗抽牌模式」');
+    }
+
+    function viewTodayLockedResult() {
+      const todayRecordRaw = localStorage.getItem(STORAGE_KEYS.TODAY_RECORD);
+      if (todayRecordRaw) {
+        const record = JSON.parse(todayRecordRaw);
+        appState.currentRecord = record;
+        displayResultStage(record, true);
+      }
+    }
+
+    /* ==========================================================================
+       4. 儀式流程：輸入問題 -> 洗牌 -> 22張展牌 -> 3D翻牌
+       ========================================================================== */
+    function setQuickQuestion(text) {
+      const input = document.getElementById('questionInput');
+      input.value = text;
+      input.focus();
+    }
+
+    function resetToHome() {
+      document.getElementById('stageSpread').classList.add('hidden');
+      document.getElementById('stageResult').classList.add('hidden');
+      document.getElementById('stageIntro').classList.remove('hidden');
+      checkDailyLockStatus();
+    }
+
+    function startRitual() {
+      // 若每日鎖定模式開啟且今日已抽過，直接導向今日結果
+      const todayKey = getTodayDateKey();
+      const todayRecordRaw = localStorage.getItem(STORAGE_KEYS.TODAY_RECORD);
+      if (appState.isDailyLockMode && todayRecordRaw) {
+        const parsed = JSON.parse(todayRecordRaw);
+        if (parsed.dateKey === todayKey) {
+          viewTodayLockedResult();
+          return;
+        }
+      }
+
+      const rawQ = document.getElementById('questionInput').value.trim();
+      appState.currentQuestion = rawQ || '今日整體運勢與能量指引';
+
+      // 切換至洗牌與展牌階段
+      document.getElementById('stageIntro').classList.add('hidden');
+      document.getElementById('stageResult').classList.add('hidden');
+      const stageSpread = document.getElementById('stageSpread');
+      stageSpread.classList.remove('hidden');
+      stageSpread.classList.add('flex');
+
+      // 重置洗牌與展牌容器狀態
+      document.getElementById('shuffleDeckContainer').classList.remove('hidden');
+      document.getElementById('cardSpreadWrapper').classList.add('hidden');
+      document.getElementById('spreadStatusBadge').textContent = '星象洗牌中...';
+      document.getElementById('spreadInstruction').textContent = '正在凝聚你的能量磁場...';
+      document.getElementById('activeQuestionDisplay').textContent = `心中所問：「${appState.currentQuestion}」`;
+
+      // 1.4 秒後完成洗牌並展開 22 張牌背
+      setTimeout(() => {
+        document.getElementById('shuffleDeckContainer').classList.add('hidden');
+        document.getElementById('spreadStatusBadge').textContent = '直覺選牌 · 22 秘儀';
+        document.getElementById('spreadInstruction').textContent = '閉上眼深呼吸，憑第一直覺挑選一張牌';
+        renderCardSpread();
+      }, 1400);
+    }
+
+    // 渲染 22 張橫向交疊展開的牌背
+    function renderCardSpread() {
+      const wrapper = document.getElementById('cardSpreadWrapper');
+      const grid = document.getElementById('cardSpreadGrid');
+      grid.innerHTML = '';
+      wrapper.classList.remove('hidden');
+
+      // 洗亂牌庫順序 (Fisher-Yates Shuffle)
+      const shuffledIndices = Array.from({ length: MAJOR_ARCANA.length }, (_, i) => i);
+      for (let i = shuffledIndices.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [shuffledIndices[i], shuffledIndices[j]] = [shuffledIndices[j], shuffledIndices[i]];
+      }
+
+      shuffledIndices.forEach((cardIdx, visualIdx) => {
+        const cardBtn = document.createElement('button');
+        cardBtn.type = 'button';
+        // 在桌面版創造微幅交疊扇形排布，手機版可順暢橫向滑動
+        const archOffset = Math.abs(visualIdx - 10.5) * 1.4;
+        cardBtn.className = `spread-card relative flex-shrink-0 w-20 h-32 sm:w-24 sm:h-40 rounded-xl tarot-back card-back-pattern p-1.5 shadow-lg md:-ml-11 first:md:ml-0 focus:outline-none`;
+        cardBtn.style.zIndex = visualIdx + 1;
+        cardBtn.style.marginTop = `${archOffset}px`;
+        cardBtn.setAttribute('aria-label', `第 ${visualIdx + 1} 張神秘塔羅牌`);
+
+        cardBtn.innerHTML = `
+          <div class="w-full h-full border border-gold/45 rounded-lg flex flex-col items-center justify-center">
+            <svg class="w-7 h-7 text-gold/70" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4">
+              <path d="M12 2L14.5 9.5L22 12L14.5 14.5L12 22L9.5 14.5L2 12L9.5 9.5L12 2Z"/>
+            </svg>
+            <span class="text-[9px] font-cinzel text-gold/50 mt-1">${visualIdx + 1}</span>
+          </div>
+        `;
+
+        cardBtn.onclick = () => selectTarotCard(cardIdx);
+        grid.appendChild(cardBtn);
+      });
+    }
+
+    // 使用者點選牌卡後觸發抽取與 3D 翻牌
+    function selectTarotCard(cardId) {
+      const cardData = MAJOR_ARCANA[cardId];
+      // 50% 機率正位，50% 機率逆位
+      const isReversed = Math.random() < 0.5;
+      const now = new Date();
+
+      const record = {
+        recordId: 'rec_' + Date.now(),
+        dateKey: getTodayDateKey(),
+        timestamp: now.toLocaleString('zh-TW', { hour12: false, month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }),
+        question: appState.currentQuestion,
+        cardId: cardData.id,
+        isReversed: isReversed,
+        note: ''
+      };
+
+      appState.currentRecord = record;
+
+      // 儲存至歷史紀錄與今日紀錄
+      appState.history.unshift(record);
+      if (appState.history.length > 50) appState.history.pop(); // 最多保留 50 筆
+      localStorage.setItem(STORAGE_KEYS.HISTORY, JSON.stringify(appState.history));
+      localStorage.setItem(STORAGE_KEYS.TODAY_RECORD, JSON.stringify(record));
+      updateHistoryBadge();
+
+      // 顯示結果階段並觸發 3D 翻牌動畫
+      displayResultStage(record, false);
+    }
+
+    /* ==========================================================================
+       5. 渲染解牌結果與 3D 翻牌動畫
+       ========================================================================== */
+    function displayResultStage(record, skipFlipDelay = false) {
+      const cardData = MAJOR_ARCANA[record.cardId];
+      const reading = record.isReversed ? cardData.reversed : cardData.upright;
+
+      // 隱藏其他階段，顯示結果階段
+      document.getElementById('stageIntro').classList.add('hidden');
+      document.getElementById('stageSpread').classList.add('hidden');
+      const stageResult = document.getElementById('stageResult');
+      stageResult.classList.remove('hidden');
+
+      // 填入牌面視覺資料
+      document.getElementById('cardRomanNum').textContent = cardData.roman;
+      document.getElementById('cardElementTag').textContent = cardData.element;
+      document.getElementById('cardSvgContainer').innerHTML = cardData.svg;
+      document.getElementById('cardNameZh').textContent = cardData.nameZh;
+      document.getElementById('cardNameEn').textContent = cardData.nameEn;
+
+      // 處理正逆位牌面 180 度旋轉與標籤樣式
+      const artworkWrapper = document.getElementById('cardArtworkWrapper');
+      const orientationBadge = document.getElementById('orientationBadge');
+      if (record.isReversed) {
+        artworkWrapper.style.transform = 'rotate(180deg)';
+        orientationBadge.textContent = '逆位 · REVERSED';
+        orientationBadge.className = 'px-5 py-1.5 rounded-full text-sm font-bold tracking-widest border border-purple-400/60 bg-purple-950/70 text-purple-200';
+      } else {
+        artworkWrapper.style.transform = 'rotate(0deg)';
+        orientationBadge.textContent = '正位 · UPRIGHT';
+        orientationBadge.className = 'px-5 py-1.5 rounded-full text-sm font-bold tracking-widest border border-gold/60 bg-gold/15 text-gold-light';
+      }
+
+      // 填入深度解牌文字
+      document.getElementById('resultQuestionTag').textContent = `所問：${record.question}`;
+      document.getElementById('resultHeadline').textContent = `${cardData.nameZh}（${record.isReversed ? '逆位' : '正位'}）— ${reading.keywords[0]}與${reading.keywords[1]}`;
+
+      // 關鍵字標籤
+      const kwContainer = document.getElementById('keywordsContainer');
+      kwContainer.innerHTML = reading.keywords.map(kw => 
+        `<span class="px-3 py-1 rounded-full text-xs font-medium bg-nebula border border-gold/35 text-gold-light"># ${kw}</span>`
+      ).join('');
+
+      document.getElementById('generalReadingText').textContent = reading.general;
+      document.getElementById('loveReadingText').textContent = reading.love;
+      document.getElementById('careerReadingText').textContent = reading.career;
+      document.getElementById('actionAdviceText').textContent = reading.action;
+
+      // 填入筆記
+      document.getElementById('journalNoteInput').value = record.note || '';
+
+      // 檢查每日鎖定模式是否隱藏「重新抽牌」按鈕
+      checkDailyLockStatus();
+
+      // 執行 3D 翻牌動畫
+      const cardInner = document.getElementById('resultCardInner');
+      const cardFront = document.getElementById('resultCardFront');
+      cardInner.classList.remove('is-flipped');
+      cardFront.classList.remove('revealed-glow');
+
+      setTimeout(() => {
+        cardInner.classList.add('is-flipped');
+        setTimeout(() => {
+          cardFront.classList.add('revealed-glow');
+        }, 650);
+      }, skipFlipDelay ? 80 : 300);
+
+      // 捲動至頂部方便閱讀
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // 即時儲存隨筆筆記
+    function saveCurrentJournalNote() {
+      if (!appState.currentRecord) return;
+      const noteText = document.getElementById('journalNoteInput').value;
+      appState.currentRecord.note = noteText;
+
+      // 同步更新歷史紀錄中的該筆項目
+      const idx = appState.history.findIndex(item => item.recordId === appState.currentRecord.recordId);
+      if (idx !== -1) {
+        appState.history[idx].note = noteText;
+        localStorage.setItem(STORAGE_KEYS.HISTORY, JSON.stringify(appState.history));
+      }
+
+      // 若為今日紀錄也同步更新
+      const todayRaw = localStorage.getItem(STORAGE_KEYS.TODAY_RECORD);
+      if (todayRaw) {
+        const parsed = JSON.parse(todayRaw);
+        if (parsed.recordId === appState.currentRecord.recordId) {
+          localStorage.setItem(STORAGE_KEYS.TODAY_RECORD, JSON.stringify(appState.currentRecord));
+        }
+      }
+
+      // 顯示已儲存提示
+      const statusEl = document.getElementById('noteSavedStatus');
+      statusEl.classList.remove('opacity-0');
+      clearTimeout(window.noteSaveTimer);
+      window.noteSaveTimer = setTimeout(() => {
+        statusEl.classList.add('opacity-0');
+      }, 1500);
+    }
+
+    /* ==========================================================================
+       6. 歷史紀錄抽屜與一鍵複製分享功能
+       ========================================================================== */
+    function updateHistoryBadge() {
+      const badge = document.getElementById('historyBadge');
+      const count = appState.history.length;
+      if (count > 0) {
+        badge.textContent = count;
+        badge.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+      }
+    }
+
+    function openHistoryDrawer() {
+      renderHistoryList();
+      document.getElementById('historyDrawerBackdrop').classList.remove('hidden');
+      document.getElementById('historyDrawer').classList.remove('translate-x-full');
+    }
+
+    function closeHistoryDrawer() {
+      document.getElementById('historyDrawer').classList.add('translate-x-full');
+      document.getElementById('historyDrawerBackdrop').classList.add('hidden');
+    }
+
+    function renderHistoryList() {
+      const container = document.getElementById('historyListContainer');
+      const countText = document.getElementById('historyCountText');
+      countText.textContent = `共 ${appState.history.length} 筆紀錄`;
+
+      if (appState.history.length === 0) {
+        container.innerHTML = `
+          <div class="text-center py-16 text-slate-400">
+            <p class="text-3xl mb-3 text-gold/40">✦</p>
+            <p class="text-sm">尚無占卜紀錄</p>
+            <p class="text-xs mt-1 text-slate-500">抽取你的第一張今日指引牌吧</p>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = appState.history.map(item => {
+        const card = MAJOR_ARCANA[item.cardId];
+        const posLabel = item.isReversed ? '逆位' : '正位';
+        const posBadgeClass = item.isReversed 
+          ? 'text-purple-300 bg-purple-950/80 border-purple-500/40' 
+          : 'text-gold-light bg-gold/15 border-gold/40';
+
+        return `
+          <div onclick="loadHistoryItem('${item.recordId}')" class="p-4 rounded-2xl bg-cosmic/80 hover:bg-nebula/80 border border-gold/25 hover:border-gold/55 cursor-pointer transition group">
+            <div class="flex items-center justify-between text-xs text-slate-400 mb-1.5">
+              <span>${item.dateKey} · ${item.timestamp}</span>
+              <span class="px-2 py-0.5 rounded-full border text-[11px] ${posBadgeClass}">${posLabel}</span>
+            </div>
+            <div class="flex items-center justify-between">
+              <h4 class="font-serif text-base font-bold text-gold-light group-hover:text-gold transition">
+                ${card.roman}. ${card.nameZh} <span class="text-xs font-cinzel text-slate-400 font-normal">${card.nameEn}</span>
+              </h4>
+              <span class="text-xs text-gold opacity-70 group-hover:translate-x-1 transition-transform">查看 →</span>
+            </div>
+            <p class="text-xs text-slate-300/80 mt-1.5 truncate">所問：${item.question}</p>
+            ${item.note ? `<p class="text-xs text-gold-light/75 mt-2 pt-2 border-t border-gold/15 italic line-clamp-2">「${item.note}」</p>` : ''}
+          </div>
+        `;
+      }).join('');
+    }
+
+    function loadHistoryItem(recordId) {
+      const found = appState.history.find(item => item.recordId === recordId);
+      if (found) {
+        appState.currentRecord = found;
+        closeHistoryDrawer();
+        displayResultStage(found, true);
+      }
+    }
+
+    // 清空紀錄確認視窗
+    function requestClearHistory() {
+      if (appState.history.length === 0) return;
+      const modal = document.getElementById('confirmModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeConfirmModal() {
+      const modal = document.getElementById('confirmModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function confirmClearHistory() {
+      appState.history = [];
+      localStorage.removeItem(STORAGE_KEYS.HISTORY);
+      localStorage.removeItem(STORAGE_KEYS.TODAY_RECORD);
+      updateHistoryBadge();
+      renderHistoryList();
+      checkDailyLockStatus();
+      closeConfirmModal();
+      showToast('已清空所有占卜手札紀錄');
+    }
+
+    // 一鍵複製今日牌卡結果（使用 execCommand 相容 iFrame 環境）
+    function copyShareResult() {
+      if (!appState.currentRecord) return;
+      const card = MAJOR_ARCANA[appState.currentRecord.cardId];
+      const reading = appState.currentRecord.isReversed ? card.reversed : card.upright;
+      const posText = appState.currentRecord.isReversed ? '逆位' : '正位';
+
+      const shareText = [
+        `✨【星辰秘境 · 每日塔羅指引】✨`,
+        `📅 日期：${appState.currentRecord.dateKey}`,
+        `🔮 所問：${appState.currentRecord.question}`,
+        `🃏 牌卡：${card.roman}. ${card.nameZh} (${card.nameEn})【${posText}】`,
+        `🏷️ 關鍵字：${reading.keywords.join('、')}`,
+        `💫 能量啟示：${reading.general}`,
+        `☀ 今日行動指引：${reading.action}`
+      ].join('\n');
+
+      const tempTextarea = document.createElement('textarea');
+      tempTextarea.value = shareText;
+      tempTextarea.style.position = 'fixed';
+      tempTextarea.style.opacity = '0';
+      document.body.appendChild(tempTextarea);
+      tempTextarea.select();
+      try {
+        document.execCommand('copy');
+        showToast('已複製今日塔羅指引，快去分享吧！');
+      } catch (err) {
+        showToast('複製失敗，請手動選取文字複製');
+      }
+      document.body.removeChild(tempTextarea);
+    }
+
+    // 輕量提示氣泡
+    function showToast(msg) {
+      const toast = document.getElementById('toastNotification');
+      document.getElementById('toastMessage').textContent = msg;
+      toast.classList.remove('opacity-0', 'translate-y-3');
+      clearTimeout(window.toastTimer);
+      window.toastTimer = setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-3');
+      }, 2600);
+    }
+  </script>
+</body>
+</html>
